@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小米 Mimo 接入助手 & 模型路由中心</title>
+<style>
+  :root {
+    --bg: #f5f5f5; --card: #ffffff; --text: #1a1a1a; --muted: #666666;
+    --accent: #FF6900; --accent2: #333333; --border: #e0e0e0;
+    --ok: #16a34a; --warn: #d97706; --err: #dc2626; --info: #2563eb;
+    --code-bg: #1e1e2e; --code-text: #cdd6f4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+  }
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 260px; background: var(--card); border-right: 1px solid var(--border);
+    padding: 24px 16px; position: fixed; height: 100vh; overflow-y: auto;
+  }
+  .sidebar h1 { font-size: 18px; margin-bottom: 4px; color: var(--accent); }
+  .sidebar .sub { font-size: 12px; color: var(--muted); margin-bottom: 24px; }
+  .nav-group { margin-bottom: 20px; }
+  .nav-group h3 { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.5px; }
+  .nav-item {
+    display: block; padding: 8px 12px; border-radius: 8px; cursor: pointer;
+    font-size: 14px; color: var(--text); text-decoration: none; margin-bottom: 2px;
+    transition: all .15s;
+  }
+  .nav-item:hover, .nav-item.active { background: #fff3e6; color: var(--accent); }
+  .main { margin-left: 260px; flex: 1; padding: 32px 40px; max-width: 960px; }
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn .3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+  h2 { font-size: 24px; margin-bottom: 16px; font-weight: 600; }
+  h3 { font-size: 18px; margin: 24px 0 12px; font-weight: 600; }
+  h4 { font-size: 15px; margin: 16px 0 8px; color: var(--muted); font-weight: 500; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; margin-bottom: 16px;
+  }
+  .card-title { font-weight: 600; font-size: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;
+  }
+  .badge-green { background: #dcfce7; color: var(--ok); }
+  .badge-amber { background: #fef3c7; color: var(--warn); }
+  .badge-red { background: #fee2e2; color: var(--err); }
+  .badge-blue { background: #dbeafe; color: var(--info); }
+  .badge-purple { background: #f3e8ff; color: #7c3aed; }
+  .badge-orange { background: #fff3e6; color: var(--accent); }
+  .stepper { display: flex; gap: 8px; margin-bottom: 20px; }
+  .step {
+    flex: 1; text-align: center; padding: 12px; border-radius: 8px; background: var(--card);
+    border: 2px solid var(--border); cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  .step.done { border-color: var(--ok); color: var(--ok); }
+  .step.active { border-color: var(--accent); color: var(--accent); background: #fff7ed; }
+  .step-content { display: none; }
+  .step-content.active { display: block; }
+  .btn {
+    display: inline-block; padding: 10px 20px; border-radius: 8px; border: none;
+    background: var(--accent); color: #fff; font-size: 14px; cursor: pointer; font-weight: 500;
+    transition: opacity .15s;
+  }
+  .btn:hover { opacity: .9; }
+  .btn-secondary { background: var(--muted); }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: #fafafa; font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  tr:hover td { background: #fafafa; }
+  code, .code-inline {
+    font-family: "SF Mono", Monaco, "Cascadia Code", monospace; font-size: 13px;
+    background: #fff3e6; padding: 2px 6px; border-radius: 4px; color: var(--accent);
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-text); padding: 16px; border-radius: 10px;
+    overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 12px 0;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+  .faq-item { border-bottom: 1px solid var(--border); padding: 14px 0; }
+  .faq-q { font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .faq-a { display: none; padding-top: 10px; color: var(--muted); font-size: 14px; }
+  .faq-a.open { display: block; }
+  .faq-toggle { font-size: 18px; color: var(--muted); transition: transform .2s; }
+  .faq-toggle.open { transform: rotate(45deg); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; position: relative; height: auto; }
+    .main { margin-left: 0; padding: 20px; }
+    .layout { flex-direction: column; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+  .selector { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .chip {
+    padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border);
+    background: var(--card); cursor: pointer; font-size: 13px; transition: all .15s;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .copy-btn {
+    float: right; font-size: 12px; padding: 4px 10px; border-radius: 6px;
+    background: rgba(255,255,255,.1); color: var(--code-text); border: 1px solid rgba(255,255,255,.2);
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,.2); }
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin: 12px 0; font-size: 14px;
+    border-left: 4px solid;
+  }
+  .alert-info { background: #eff6ff; border-color: var(--info); color: #1e40af; }
+  .alert-warn { background: #fffbeb; border-color: var(--warn); color: #92400e; }
+  .alert-err { background: #fef2f2; border-color: var(--err); color: #991b1b; }
+  .alert-ok { background: #f0fdf4; border-color: var(--ok); color: #166534; }
+  .param-row { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
+  .param-row label { min-width: 120px; font-size: 13px; font-weight: 500; }
+  .param-row input, .param-row select {
+    flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+  }
+  .tip-box {
+    background: #fff3e6; border: 1px dashed var(--accent); border-radius: 8px;
+    padding: 12px 16px; font-size: 13px; color: var(--accent2); margin: 12px 0;
+  }
+  .search-box {
+    width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; margin-bottom: 16px;
+  }
+  .route-box {
+    background: var(--card); border: 2px solid var(--accent); border-radius: 12px;
+    padding: 20px; margin: 16px 0;
+  }
+  .route-node {
+    display: inline-block; padding: 8px 16px; border-radius: 8px; margin: 4px;
+    font-size: 14px; font-weight: 500; cursor: default;
+  }
+  .route-text { background: #dbeafe; color: #1e40af; }
+  .route-image { background: #fce7f3; color: #9d174d; }
+  .route-audio { background: #fef3c7; color: #92400e; }
+  .route-video { background: #d1fae5; color: #065f46; }
+  .route-asr { background: #e0e7ff; color: #3730a3; }
+  .route-tts { background: #fce7f3; color: #9d174d; }
+  .update-banner {
+    position: fixed; top: 0; left: 260px; right: 0; z-index: 1000;
+    background: linear-gradient(90deg, #fff3e6, #fffbeb);
+    border-bottom: 2px solid var(--accent);
+    padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; color: #92400e;
+    animation: slideDown .3s ease;
+  }
+  @keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+  .update-banner a { color: var(--accent); font-weight: 600; text-decoration: underline; }
+  .update-banner .close-btn {
+    background: none; border: none; font-size: 18px; cursor: pointer; color: #92400e;
+  }
+  .main.has-update { padding-top: 60px; }
+  @media (max-width: 768px) {
+    .update-banner { left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h1>Mimo 多模态助手</h1>
+    <div class="sub">模型路由 · 接入向导 · 问题排查</div>
+    <div class="nav-group">
+      <h3>开始</h3>
+      <a class="nav-item active" data-target="quickstart">⚡ 快速接入向导</a>
+      <a class="nav-item" data-target="routing">🧭 模型路由图</a>
+      <a class="nav-item" data-target="models">🤖 模型速查</a>
+    </div>
+    <div class="nav-group">
+      <h3>工具</h3>
+      <a class="nav-item" data-target="generator">🛠️ 代码生成器</a>
+      <a class="nav-item" data-target="thinking">💡 Thinking 模式</a>
+      <a class="nav-item" data-target="multimodal">🎭 多模态输入</a>
+    </div>
+    <div class="nav-group">
+      <h3>排查</h3>
+      <a class="nav-item" data-target="faq">❓ 常见问题 FAQ</a>
+      <a class="nav-item" data-target="errors">🚨 错误码速查</a>
+      <a class="nav-item" data-target="diagnose">🔍 智能诊断</a>
+    </div>
+    <div class="nav-group">
+      <h3>参考</h3>
+      <a class="nav-item" data-target="endpoints">📡 接口端点汇总</a>
+      <a class="nav-item" data-target="checklist">✅ 接入检查清单</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="update-banner" class="update-banner" style="display:none;">
+      <span><strong>有新版本可用！</strong> 当前版本 <span id="local-ver"></span>，已有更新。建议获取最新版。</span>
+      <div>
+        <button class="close-btn" onclick="dismissUpdate()">x</button>
+      </div>
+    </div>
+
+    <!-- 快速接入向导 -->
+    <section id="quickstart" class="section active">
+      <h2>⚡ 快速接入向导</h2>
+      <div class="stepper">
+        <div class="step active" data-step="1">1. 创建 API Key</div>
+        <div class="step" data-step="2">2. 选择模型</div>
+        <div class="step" data-step="3">3. 配置请求</div>
+        <div class="step" data-step="4">4. 测试 & 上线</div>
+      </div>
+
+      <div class="step-content active" data-step="1">
+        <div class="card">
+          <div class="card-title">🔑 第一步：创建 API Key</div>
+          <ol style="margin-left: 20px; font-size: 14px;">
+            <li>访问 <a href="https://platform.xiaomimimo.com" target="_blank">Mimo 开放平台</a> 注册/登录</li>
+            <li>进入 API Key 管理页面</li>
+            <li>创建并复制 API Key（<code>sk-</code> 开头）</li>
+            <li>妥善保存（<strong>只显示一次</strong>）</li>
+          </ol>
+          <div class="alert alert-warn">
+            <strong>⚠️ 安全提醒</strong>：API Key 是敏感信息，请勿暴露在代码仓库、前端代码、截图或公开文档中。
+          </div>
+        </div>
+        <button class="btn" onclick="nextStep(2)">下一步：选择模型 →</button>
+      </div>
+
+      <div class="step-content" data-step="2">
+        <div class="card">
+          <div class="card-title">🧭 第二步：根据内容类型选择模型</div>
+          <p style="font-size: 14px; margin-bottom: 12px; color: var(--muted);">Mimo 的不同模型支持不同模态，选择正确模型是成功的关键：</p>
+          <table>
+            <tr><th>内容类型</th><th>推荐模型</th><th>说明</th></tr>
+            <tr><td>📝 纯文本</td><td><code>mimo-v2.5-pro</code></td><td>旗舰推理，默认 Thinking</td></tr>
+            <tr><td>🖼️ 图片理解</td><td><code>mimo-v2.5-pro</code></td><td>同模型，用 image_url 格式</td></tr>
+            <tr><td>🔊 音频理解</td><td><code>mimo-v2.5</code></td><td>必须用此模型</td></tr>
+            <tr><td>🎬 视频理解</td><td><code>mimo-v2.5</code></td><td>必须用此模型</td></tr>
+            <tr><td>🎤 语音识别</td><td><code>mimo-v2.5-asr</code></td><td>中英双语</td></tr>
+            <tr><td>🔈 语音合成</td><td><code>mimo-v2.5-tts</code></td><td>免费，多风格</td></tr>
+          </table>
+          <div class="alert alert-err">
+            <strong>❌ 常见错误：</strong>mimo-v2.5-pro 不支持音频/视频理解！遇到音频或视频必须切换到 mimo-v2.5。
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="nextStep(1)">← 上一步</button>
+        <button class="btn" onclick="nextStep(3)">下一步：配置请求 →</button>
+      </div>
+
+      <div class="step-content" data-step="3">
+        <div class="card">
+          <div class="card-title">📡 第三步：配置请求地址与认证</div>
+          <p style="font-size: 14px; margin-bottom: 8px;"><strong>OpenAI 兼容模式（推荐）：</strong></p>
+          <pre><code>Base URL: https://api.xiaomimimo.com/v1
+
+Headers:
+  Authorization: Bearer YOUR_API_KEY
+  Content-Type: application/json</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+          <p style="font-size: 14px; margin: 12px 0 8px;"><strong>Anthropic 兼容模式：</strong></p>
+          <pre><code>Base URL: https://api.xiaomimimo.com/anthropic
+
+Headers:
+  x-api-key: YOUR_API_KEY
+  Content-Type: application/json
+  anthropic-version: 2023-06-01</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="nextStep(2)">← 上一步</button>
+        <button class="btn" onclick="nextStep(4)">下一步：测试 & 上线 →</button>
+      </div>
+
+      <div class="step-content" data-step="4">
+        <div class="card">
+          <div class="card-title">🧪 第四步：快速测试</div>
+          <pre><code>curl https://api.xiaomimimo.com/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "mimo-v2.5-pro",
+    "messages": [{"role": "user", "content": "你好"}]
+  }'</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+          <div class="alert alert-warn">
+            <strong>⚠️ 注意：</strong>mimo-v2.5-pro 默认开启 Thinking 模式。如果不需要，加 <code>"enable_thinking": false</code>。
+          </div>
+        </div>
+        <div class="alert alert-ok">
+          <strong>🎉 接入成功！</strong> 遇到问题请使用左侧「智能诊断」或「常见问题」工具。
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="nextStep(3)">← 上一步</button>
+      </div>
+    </section>
+
+    <!-- 模型路由图 -->
+    <section id="routing" class="section">
+      <h2>🧭 模型路由决策图</h2>
+      <div class="alert alert-info">
+        <strong>核心价值：</strong>当 Agent 只配置了一个文本模型时，本路由图帮助自动选择正确的多模态模型。
+      </div>
+      <div class="route-box">
+        <h3 style="margin-top:0;">用户输入 → 内容类型判断 → 模型选择</h3>
+        <div style="margin: 12px 0;">
+          <span class="route-node route-text">📝 纯文本 → mimo-v2.5-pro</span>
+          <span class="route-node route-text">⚡ 极速 → mimo-v2.5-pro-ultraspeed</span>
+          <span class="route-node route-text">💰 经济 → mimo-v2-flash</span>
+        </div>
+        <div style="margin: 12px 0;">
+          <span class="route-node route-image">🖼️ 图片理解 → mimo-v2.5-pro (image_url)</span>
+        </div>
+        <div style="margin: 12px 0;">
+          <span class="route-node route-audio">🔊 音频理解 → mimo-v2.5 (input_audio)</span>
+          <span class="route-node route-video">🎬 视频理解 → mimo-v2.5 (video_url)</span>
+        </div>
+        <div style="margin: 12px 0;">
+          <span class="route-node route-asr">🎤 语音识别 → mimo-v2.5-asr</span>
+          <span class="route-node route-tts">🔈 语音合成 → mimo-v2.5-tts</span>
+          <span class="route-node route-tts">🎙️ 语音克隆 → mimo-v2.5-tts-voiceclone</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📋 模型能力矩阵</div>
+        <table>
+          <tr><th>模型</th><th>文本</th><th>图片</th><th>音频</th><th>视频</th><th>Thinking</th><th>Tool Call</th></tr>
+          <tr><td><code>mimo-v2.5-pro</code></td><td>✅</td><td>✅</td><td>❌</td><td>❌</td><td>✅ 默认开</td><td>✅</td></tr>
+          <tr><td><code>mimo-v2.5-pro-ultraspeed</code></td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>✅</td></tr>
+          <tr><td><code>mimo-v2.5</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>✅</td></tr>
+          <tr><td><code>mimo-v2-flash</code></td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>✅</td></tr>
+          <tr><td><code>mimo-v2.5-asr</code></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td><code>mimo-v2.5-tts</code></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- 模型速查 -->
+    <section id="models" class="section">
+      <h2>🤖 模型速查</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span class="badge badge-orange">旗舰</span> mimo-v2.5-pro</div>
+          <table>
+            <tr><td>端点</td><td><code>/v1/chat/completions</code></td></tr>
+            <tr><td>Context</td><td>1M tokens</td></tr>
+            <tr><td>Max Output</td><td>32K</td></tr>
+            <tr><td>多模态</td><td>文本 + 图片理解</td></tr>
+            <tr><td>Thinking</td><td>✅ 默认开启</td></tr>
+            <tr><td>定价(Input)</td><td>¥0.7 / 百万 Token</td></tr>
+          </table>
+          <div class="tip-box">适合：编程、推理、图片分析、Agent 任务</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="badge badge-purple">全模态</span> mimo-v2.5</div>
+          <table>
+            <tr><td>端点</td><td><code>/v1/chat/completions</code></td></tr>
+            <tr><td>Context</td><td>1M tokens</td></tr>
+            <tr><td>多模态</td><td>文本 + 图片 + 音频 + 视频</td></tr>
+            <tr><td>Thinking</td><td>❌</td></tr>
+            <tr><td>特色</td><td>10+ 小时长音频原生支持</td></tr>
+          </table>
+          <div class="tip-box">适合：音频理解、视频理解（pro 不支持）</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="badge badge-blue">极速</span> mimo-v2.5-pro-ultraspeed</div>
+          <table>
+            <tr><td>速度</td><td>1000 TPS</td></tr>
+            <tr><td>多模态</td><td>仅纯文本</td></tr>
+            <tr><td>Thinking</td><td>❌</td></tr>
+          </table>
+          <div class="tip-box">适合：高并发、低延迟文本处理</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="badge badge-green">经济</span> mimo-v2-flash</div>
+          <table>
+            <tr><td>架构</td><td>MoE 309B/15B</td></tr>
+            <tr><td>Context</td><td>1M tokens</td></tr>
+            <tr><td>多模态</td><td>仅纯文本</td></tr>
+          </table>
+          <div class="tip-box">适合：批量文本处理、成本敏感场景</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span class="badge badge-blue">ASR</span> mimo-v2.5-asr</div>
+          <table>
+            <tr><td>能力</td><td>语音识别</td></tr>
+            <tr><td>语言</td><td>中英双语 + 方言</td></tr>
+            <tr><td>特色</td><td>噪声鲁棒、多说话人分离</td></tr>
+            <tr><td>开源</td><td><a href="https://github.com/XiaomiMiMo/MiMo-V2.5-ASR" target="_blank">GitHub</a></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="badge badge-orange">TTS</span> mimo-v2.5-tts 系列</div>
+          <table>
+            <tr><td>基础</td><td><code>mimo-v2.5-tts</code></td></tr>
+            <tr><td>克隆</td><td><code>mimo-v2.5-tts-voiceclone</code></td></tr>
+            <tr><td>风格</td><td>情感、方言、细粒度控制</td></tr>
+            <tr><td>格式</td><td>WAV / MP3 / PCM</td></tr>
+            <tr><td>定价</td><td><span class="badge badge-green">免费</span></td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="alert alert-warn">
+        <strong>⚠️ 已废弃模型：</strong>mimo-v2-pro 和 mimo-v2-omni 将于 2026 年 6 月 30 日完全退役，请迁移到 V2.5 版本。
+      </div>
+    </section>
+
+    <!-- 代码生成器 -->
+    <section id="generator" class="section">
+      <h2>🛠️ 交互式代码生成器</h2>
+      <div class="card">
+        <div class="card-title">1. 选择模态与场景</div>
+        <div class="selector" id="gen-modal">
+          <div class="chip selected" data-val="text">💬 文本对话</div>
+          <div class="chip" data-val="image">🖼️ 图片理解</div>
+          <div class="chip" data-val="audio">🔊 音频理解</div>
+          <div class="chip" data-val="video">🎬 视频理解</div>
+          <div class="chip" data-val="asr">🎤 语音识别</div>
+          <div class="chip" data-val="tts">🔈 语音合成</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">2. 参数配置</div>
+        <div id="gen-params">
+          <div class="param-row"><label>模型</label><select id="p-model"><option>mimo-v2.5-pro</option><option>mimo-v2.5</option><option>mimo-v2-flash</option><option>mimo-v2.5-asr</option><option>mimo-v2.5-tts</option></select></div>
+          <div class="param-row"><label>温度</label><input type="number" id="p-temp" value="0.7" min="0" max="2" step="0.1"></div>
+          <div class="param-row"><label>Max Tokens</label><input type="number" id="p-max" value="1024" min="1" max="32000"></div>
+          <div class="param-row"><label>Prompt</label><input type="text" id="p-prompt" value="请介绍一下你自己"></div>
+        </div>
+      </div>
+      <button class="btn" onclick="generateCode()">🔄 生成代码</button>
+      <div class="card" style="margin-top: 16px;">
+        <div class="card-title">生成结果 <button class="copy-btn" style="float:right; position:relative; top:-4px;" onclick="copyCode(this)">复制</button></div>
+        <pre id="gen-output"><code>// 点击上方按钮生成代码</code></pre>
+      </div>
+    </section>
+
+    <!-- Thinking 模式 -->
+    <section id="thinking" class="section">
+      <h2>💡 Thinking 模式详解</h2>
+      <div class="alert alert-warn">
+        <strong>⚠️ mimo-v2.5-pro 默认开启 Thinking！</strong> 不需要时必须显式设置 <code>"enable_thinking": false</code>。
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">OpenAI 兼容格式</div>
+          <pre><code>{
+  "model": "mimo-v2.5-pro",
+  "messages": [...],
+  "enable_thinking": true,
+  "reasoning_effort": "medium"
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+        </div>
+        <div class="card">
+          <div class="card-title">Anthropic 兼容格式</div>
+          <pre><code>{
+  "model": "mimo-v2.5-pro",
+  "messages": [...],
+  "thinking": {
+    "type": "enabled",
+    "budget_tokens": 4096
+  }
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔴 Critical：reasoning_content 回传</div>
+        <div class="alert alert-err">
+          在多轮对话包含 <code>tool_calls</code> 时，<strong>必须完整回传 <code>reasoning_content</code></strong>，否则 400 错误！
+        </div>
+        <table>
+          <tr><th>场景</th><th>budget_tokens 建议</th></tr>
+          <tr><td>简单编码</td><td>2048</td></tr>
+          <tr><td>复杂调试/重构</td><td>4096</td></tr>
+          <tr><td>多步骤 Agent</td><td>8192+</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- 多模态输入 -->
+    <section id="multimodal" class="section">
+      <h2>🎭 多模态输入格式</h2>
+      <div class="alert alert-info">
+        所有非纯文本内容（图片/音频/视频）必须使用 <strong>content 数组格式</strong>，不能是纯文本字符串。
+      </div>
+      <div class="card">
+        <div class="card-title">🖼️ 图片理解（mimo-v2.5-pro）</div>
+        <pre><code>{
+  "model": "mimo-v2.5-pro",
+  "messages": [{
+    "role": "user",
+    "content": [
+      {"type": "text", "text": "描述这张图片"},
+      {"type": "image_url", "image_url": {
+        "url": "https://example.com/photo.jpg"
+      }}
+    ]
+  }]
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+      </div>
+      <div class="card">
+        <div class="card-title">🎬 视频理解（mimo-v2.5）</div>
+        <pre><code>{
+  "model": "mimo-v2.5",
+  "messages": [{
+    "role": "user",
+    "content": [
+      {"type": "text", "text": "分析这段视频"},
+      {"type": "video_url", "video_url": {
+        "url": "https://example.com/video.mp4"
+      }}
+    ]
+  }]
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+        <div class="tip-box">💡 视频建议使用公网 URL，Base64 可能因文件过大被拒绝</div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔈 语音合成（mimo-v2.5-tts）</div>
+        <pre><code>{
+  "model": "mimo-v2.5-tts",
+  "messages": [
+    {"role": "user", "content": "用温柔的声音朗读"},
+    {"role": "assistant", "content": "待合成的文本内容"}
+  ],
+  "audio": {"voice": "mimo_default"}
+}</code><button class="copy-btn" onclick="copyCode(this)">复制</button></pre>
+        <div class="alert alert-warn">
+          <strong>⚠️ TTS 格式特殊：</strong>文本在 assistant role，风格指令在 user role。
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <h2>❓ 常见问题 FAQ</h2>
+      <input type="text" class="search-box" id="faq-search" placeholder="🔍 搜索问题关键词，如 400、thinking、图片、音频..." oninput="searchFaq(this.value)">
+
+      <h3>🔐 认证与账户</h3>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">401 Unauthorized 怎么办？<span class="faq-toggle">+</span></div><div class="faq-a">1. 检查 API Key 格式：<code>Authorization: Bearer sk-xxxxx</code>（Bearer 后有空格）<br>2. 确认 Key 以 sk- 开头且未过期<br>3. 检查账户余额是否充足<br>4. 用 curl 直接测试排除 SDK 问题</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">426 Upgrade Required 是什么意思？<span class="faq-toggle">+</span></div><div class="faq-a">旧版 API Key 使用了新的 Pro 接口。请到平台重新生成 API Key。</div></div>
+
+      <h3>🧭 模型路由</h3>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">遇到图片内容 Agent 报错怎么办？<span class="faq-toggle">+</span></div><div class="faq-a">确保使用 content 数组格式（不是纯文本），并使用 image_url 类型。mimo-v2.5-pro 支持图片理解，但 content 必须是数组：<code>[{type:"text",...}, {type:"image_url",...}]</code></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">音频/视频内容怎么处理？<span class="faq-toggle">+</span></div><div class="faq-a"><strong>必须切换到 mimo-v2.5 模型！</strong>mimo-v2.5-pro 不支持音频和视频理解。音频用 input_audio 类型，视频用 video_url 类型。视频建议使用公网 URL。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">mimo-v2.5-pro 和 mimo-v2.5 怎么选？<span class="faq-toggle">+</span></div><div class="faq-a">需要深度推理/Thinking → mimo-v2.5-pro<br>需要音频/视频理解 → mimo-v2.5<br>两者都支持图片理解和 Tool Calling<br>如果你同时需要推理和音频/视频，可以分步处理：先用 mimo-v2.5 理解内容，再用 mimo-v2.5-pro 推理。</div></div>
+
+      <h3>💡 Thinking 模式</h3>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Thinking 模式默认开启吗？<span class="faq-toggle">+</span></div><div class="faq-a"><strong>是的！</strong>mimo-v2.5-pro 的 enable_thinking 默认为 true。不需要 Thinking 时，必须显式设置 <code>"enable_thinking": false</code>（OpenAI 格式）或 <code>"thinking": {"type": "disabled"}</code>（Anthropic 格式）。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">多轮 tool_calls 出现 400 错误？<span class="faq-toggle">+</span></div><div class="faq-a">这是最常见的 Critical Issue！当消息历史包含 tool_calls 时，assistant 消息<strong>必须同时回传 reasoning_content 字段</strong>。只回传 content 不回传 reasoning_content 会导致 400 错误。</div></div>
+
+      <h3>🔊 语音相关</h3>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">TTS 格式和普通 chat 有什么不同？<span class="faq-toggle">+</span></div><div class="faq-a">TTS 格式特殊：<br>- 待合成文本放在 <code>assistant</code> role<br>- 风格指令放在 <code>user</code> role<br>- 不是标准 chat 格式<br><br>这是最容易出错的地方，请参考「多模态输入」页面的示例。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">ASR 支持什么语言？<span class="faq-toggle">+</span></div><div class="faq-a">支持中英双语、中文方言、代码切换（中英混合）。language 参数建议用 "Auto"（自动检测），也可以指定 "Chinese" 或 "English" 偏向。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">语音克隆需要提供音频吗？<span class="faq-toggle">+</span></div><div class="faq-a"><strong>不需要！</strong>mimo-v2.5-tts-voiceclone 通过自然语言描述声音特征即可。在 user_message 中描述目标声音（如"中年男性播音员，沉稳有力"），无需上传音频文件。</div></div>
+
+      <h3>🔧 通用问题</h3>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">V2 模型还能用吗？<span class="faq-toggle">+</span></div><div class="faq-a">mimo-v2-pro 和 mimo-v2-omni 自 2026 年 6 月 1 日起自动重定向到 V2.5 版本。<strong>2026 年 6 月 30 日完全退役。</strong>请尽快迁移：mimo-v2-pro → mimo-v2.5-pro，mimo-v2-omni → mimo-v2.5。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">OpenAI 兼容和 Anthropic 兼容怎么选？<span class="faq-toggle">+</span></div><div class="faq-a">大多数场景推荐 OpenAI 兼容（<code>/v1</code>），可以用 OpenAI SDK 直接调用。如果你已经在用 Anthropic SDK，可以使用 Anthropic 兼容端点（<code>/anthropic</code>）。</div></div>
+    </section>
+
+    <!-- 错误码 -->
+    <section id="errors" class="section">
+      <h2>🚨 错误码速查表</h2>
+      <div class="card">
+        <table>
+          <tr><th>错误码</th><th>含义</th><th>常见原因</th><th>解决方案</th></tr>
+          <tr><td><span class="badge badge-red">400</span></td><td>请求无效</td><td>参数缺失/格式错/reasoning_content 未回传</td><td>检查 JSON、content 数组格式、回传 reasoning_content</td></tr>
+          <tr><td><span class="badge badge-red">401</span></td><td>未授权</td><td>API Key 错误/过期</td><td>检查 Authorization 头</td></tr>
+          <tr><td><span class="badge badge-red">426</span></td><td>升级要求</td><td>旧 Key 使用新 Pro 接口</td><td>重新生成 API Key</td></tr>
+          <tr><td><span class="badge badge-red">429</span></td><td>速率限制</td><td>RPM/TPM 超限</td><td>降低频率，退避重试</td></tr>
+          <tr><td><span class="badge badge-red">500</span></td><td>服务器错误</td><td>服务端异常</td><td>稍后重试</td></tr>
+          <tr><td><span class="badge badge-amber">10001</span></td><td>系统错误</td><td>服务端</td><td>稍后重试</td></tr>
+          <tr><td><span class="badge badge-amber">10002</span></td><td>系统繁忙</td><td>高负载</td><td>退避重试</td></tr>
+          <tr><td><span class="badge badge-amber">10008</span></td><td>参数错误</td><td>参数格式/缺失</td><td>参考 API 文档检查参数</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- 智能诊断 -->
+    <section id="diagnose" class="section">
+      <h2>🔍 智能诊断</h2>
+      <div class="card">
+        <div class="card-title">选择你遇到的问题</div>
+        <div class="selector">
+          <div class="chip" onclick="diagnose('auth')">🔐 认证失败</div>
+          <div class="chip" onclick="diagnose('400')">❌ 400 错误</div>
+          <div class="chip" onclick="diagnose('no_response')">📭 无响应/超时</div>
+          <div class="chip" onclick="diagnose('bad_output')">📉 输出质量差</div>
+          <div class="chip" onclick="diagnose('wrong_model')">🧭 模型选择错误</div>
+          <div class="chip" onclick="diagnose('reasoning')">🔴 reasoning_content 问题</div>
+          <div class="chip" onclick="diagnose('image')">🖼️ 图片理解失败</div>
+          <div class="chip" onclick="diagnose('tts')">🔈 TTS 格式错误</div>
+        </div>
+        <div id="diagnose-result" style="margin-top: 16px;"></div>
+      </div>
+    </section>
+
+    <!-- 端点汇总 -->
+    <section id="endpoints" class="section">
+      <h2>📡 接口端点汇总</h2>
+      <div class="card">
+        <table>
+          <tr><th>接入方式</th><th>Base URL</th><th>说明</th></tr>
+          <tr><td>OpenAI 兼容</td><td><code>https://api.xiaomimimo.com/v1</code></td><td>推荐，兼容 OpenAI SDK</td></tr>
+          <tr><td>Anthropic 兼容</td><td><code>https://api.xiaomimimo.com/anthropic</code></td><td>兼容 Anthropic SDK</td></tr>
+          <tr><td>Token Plan</td><td><code>https://token-plan-sgp.xiaomimimo.com/v1</code></td><td>Token 计费用户</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">API 端点</div>
+        <table>
+          <tr><th>功能</th><th>方法</th><th>端点</th><th>模型</th></tr>
+          <tr><td>文本/图片/音频/视频理解</td><td>POST</td><td><code>/v1/chat/completions</code></td><td>mimo-v2.5-pro / mimo-v2.5</td></tr>
+          <tr><td>语音识别</td><td>POST</td><td>ASR 端点</td><td>mimo-v2.5-asr</td></tr>
+          <tr><td>语音合成</td><td>POST</td><td>TTS 端点</td><td>mimo-v2.5-tts 系列</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- 检查清单 -->
+    <section id="checklist" class="section">
+      <h2>✅ 接入检查清单</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📋 通用检查</div>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 已注册 Mimo 平台账户</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 已创建并保存 API Key（sk- 开头）</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> Base URL 配置正确</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 请求头包含 Authorization</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 了解 enable_thinking 默认为 true</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 了解 RPM/TPM 限制</label>
+        </div>
+        <div class="card">
+          <div class="card-title">🧭 多模态检查</div>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 图片理解使用 mimo-v2.5-pro + image_url</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 音频/视频理解使用 mimo-v2.5（不是 pro）</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> content 使用数组格式</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 视频使用公网 URL</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 超时设置 ≥ 60s</label>
+        </div>
+        <div class="card">
+          <div class="card-title">🔴 Agent/Tool Calling 检查</div>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 多轮 tool_calls 回传 reasoning_content</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> tool 消息使用 role: tool + tool_call_id</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 了解 TTS 格式（text 在 assistant）</label>
+        </div>
+        <div class="card">
+          <div class="card-title">⚠️ 废弃模型检查</div>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 未使用 mimo-v2-pro（已废弃，替换为 mimo-v2.5-pro）</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 未使用 mimo-v2-omni（已废弃，替换为 mimo-v2.5）</label>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Navigation
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById(item.dataset.target).classList.add('active');
+    });
+  });
+
+  // Stepper
+  function nextStep(n) {
+    document.querySelectorAll('.step').forEach((s, i) => {
+      s.classList.remove('active');
+      if (i + 1 < n) s.classList.add('done');
+      else s.classList.remove('done');
+      if (i + 1 === n) s.classList.add('active');
+    });
+    document.querySelectorAll('.step-content').forEach(c => c.classList.remove('active'));
+    document.querySelector(`.step-content[data-step="${n}"]`).classList.add('active');
+  }
+
+  // FAQ
+  function toggleFaq(el) {
+    const a = el.nextElementSibling;
+    const t = el.querySelector('.faq-toggle');
+    a.classList.toggle('open');
+    t.classList.toggle('open');
+  }
+  function searchFaq(q) {
+    const items = document.querySelectorAll('.faq-item');
+    items.forEach(item => {
+      const text = item.textContent.toLowerCase();
+      item.style.display = text.includes(q.toLowerCase()) ? 'block' : 'none';
+    });
+  }
+
+  // Copy
+  function copyCode(btn) {
+    const pre = btn.closest('pre');
+    const code = pre.querySelector('code') || pre;
+    navigator.clipboard.writeText(code.textContent.replace('复制', '').trim());
+    btn.textContent = '已复制!';
+    setTimeout(() => btn.textContent = '复制', 1500);
+  }
+
+  // Generator chips
+  document.querySelectorAll('#gen-modal .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      chip.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+      chip.classList.add('selected');
+      // Auto-select model based on modal
+      const modal = chip.dataset.val;
+      const modelSelect = document.getElementById('p-model');
+      const modelMap = {
+        text: 'mimo-v2.5-pro',
+        image: 'mimo-v2.5-pro',
+        audio: 'mimo-v2.5',
+        video: 'mimo-v2.5',
+        asr: 'mimo-v2.5-asr',
+        tts: 'mimo-v2.5-tts'
+      };
+      if (modelMap[modal]) modelSelect.value = modelMap[modal];
+    });
+  });
+
+  function generateCode() {
+    const model = document.getElementById('p-model').value;
+    const temp = document.getElementById('p-temp').value;
+    const max = document.getElementById('p-max').value;
+    const prompt = document.getElementById('p-prompt').value;
+    const modal = document.querySelector('#gen-modal .chip.selected').dataset.val;
+    let code = '';
+    const baseUrl = 'https://api.xiaomimimo.com/v1';
+
+    if (modal === 'text') {
+      let body = { model, messages: [{ role: 'user', content: prompt }] };
+      if (temp !== '0.7') body.temperature = parseFloat(temp);
+      if (max !== '1024') body.max_tokens = parseInt(max);
+      code = `curl ${baseUrl}/chat/completions \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(body, null, 2)}'`;
+    } else if (modal === 'image') {
+      let body = {
+        model,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt },
+            { type: 'image_url', image_url: { url: 'https://example.com/photo.jpg' } }
+          ]
+        }]
+      };
+      code = `curl ${baseUrl}/chat/completions \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(body, null, 2)}'`;
+    } else if (modal === 'video') {
+      let body = {
+        model: 'mimo-v2.5',
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt },
+            { type: 'video_url', video_url: { url: 'https://example.com/video.mp4' } }
+          ]
+        }]
+      };
+      code = `curl ${baseUrl}/chat/completions \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(body, null, 2)}'`;
+    } else if (modal === 'audio') {
+      let body = {
+        model: 'mimo-v2.5',
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt },
+            { type: 'input_audio', input_audio: { data: 'base64-audio-data', format: 'mp3' } }
+          ]
+        }]
+      };
+      code = `curl ${baseUrl}/chat/completions \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(body, null, 2)}'`;
+    } else if (modal === 'asr') {
+      code = `curl -X POST ${baseUrl}/audio/transcriptions \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+  "model": "mimo-v2.5-asr",
+  "audio": "base64-encoded-audio-data",
+  "language": "Auto"
+}'`;
+    } else if (modal === 'tts') {
+      code = `curl -X POST ${baseUrl}/audio/speech \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+  "model": "mimo-v2.5-tts",
+  "messages": [
+    {"role": "user", "content": "用标准普通话朗读"},
+    {"role": "assistant", "content": "${prompt}"}
+  ],
+  "audio": {"voice": "mimo_default"}
+}'`;
+    }
+    document.getElementById('gen-output').innerHTML = '<code>' + code.replace(/</g, '&lt;') + '</code><button class="copy-btn" onclick="copyCode(this)">复制</button>';
+  }
+
+  // Diagnose
+  const diagnoseData = {
+    auth: `<div class="alert alert-err"><strong>🔐 认证问题排查</strong></div>
+      <ol style="font-size:14px; line-height:2; margin-left:20px;">
+        <li>检查 Header：<code>Authorization: Bearer sk-xxxxx</code>（Bearer 后有空格）</li>
+        <li>确认 Key 以 sk- 开头且未过期</li>
+        <li>检查账户余额</li>
+        <li>如为 426 错误，说明旧 Key 需要重新生成</li>
+        <li>用 curl 直接测试排除 SDK 问题</li>
+      </ol>`,
+    400: `<div class="alert alert-err"><strong>❌ 400 错误排查</strong></div>
+      <ol style="font-size:14px; line-height:2; margin-left:20px;">
+        <li>检查 JSON 格式（用 jsonlint 校验）</li>
+        <li>确认必填参数：model + messages</li>
+        <li>多模态内容必须用 content 数组格式</li>
+        <li>多轮 tool_calls 是否回传了 reasoning_content？<strong>（最常见原因）</strong></li>
+        <li>TTS 格式：文本在 assistant role，风格在 user role</li>
+        <li>检查参数类型：temperature 是数字，max_tokens 是整数</li>
+      </ol>`,
+    no_response: `<div class="alert alert-warn"><strong>📭 无响应/超时排查</strong></div>
+      <ol style="font-size:14px; line-height:2; margin-left:20px;">
+        <li>检查网络能否访问 <code>api.xiaomimimo.com</code></li>
+        <li>增加超时：Chat 30-60s，多模态 60-120s</li>
+        <li>检查防火墙/代理设置</li>
+        <li>如为 500 错误，稍后重试</li>
+      </ol>`,
+    bad_output: `<div class="alert alert-warn"><strong>📉 输出质量差排查</strong></div>
+      <ol style="font-size:14px; line-height:2; margin-left:20px;">
+        <li>优化 Prompt 结构：[Role] + [Task] + [Context] + [Requirements]</li>
+        <li>推理任务保持 Thinking 开启（mimo-v2.5-pro 默认开启）</li>
+        <li>调整 temperature：确定性 0.1-0.3，创意 0.7-1.0</li>
+        <li>增加 max_tokens 避免截断</li>
+        <li>图片分析：指定分析维度</li>
+      </ol>`,
+    wrong_model: `<div class="alert alert-err"><strong>🧭 模型选择错误排查</strong></div>
+      <ol style="font-size:14px; line-height:2; margin-left:20px;">
+        <li>mimo-v2.5-pro：支持文本+图片，不支持音频/视频</li>
+        <li>mimo-v2.5：支持文本+图片+音频+视频，不支持 Thinking</li>
+        <li>mimo-v2-flash：仅纯文本</li>
+        <li>音频/视频内容必须用 mimo-v2.5</li>
+        <li>ASR 用 mimo-v2.5-asr，TTS 用 mimo-v2.5-tts</li>
+      </ol>`,
+    reasoning: `<div class="alert alert-err"><strong>🔴 reasoning_content 问题（Critical）</strong></div>
+      <ol style="font-size:14px; line-height:2; margin-left:20px;">
+        <li><strong>最常见原因：</strong>多轮 tool_calls 未回传 reasoning_content</li>
+        <li>在 assistant 消息中必须同时包含 content 和 reasoning_content</li>
+        <li>❌ 错误：只回传 content</li>
+        <li>✅ 正确：同时回传 content + reasoning_content</li>
+        <li>如果使用的工具不支持自动处理，可关闭 Thinking：<code>"enable_thinking": false</code></li>
+      </ol>`,
+    image: `<div class="alert alert-warn"><strong>🖼️ 图片理解失败排查</strong></div>
+      <ol style="font-size:14px; line-height:2; margin-left:20px;">
+        <li>确认使用 content 数组格式，不是纯文本字符串</li>
+        <li>image_url 支持：公网 URL 或 data:image/jpeg;base64,...</li>
+        <li>图片 URL 必须公网可访问（无防盗链）</li>
+        <li>mimo-v2.5-pro 和 mimo-v2.5 都支持图片理解</li>
+        <li>Base64 编码确保格式正确（data URI scheme）</li>
+      </ol>`,
+    tts: `<div class="alert alert-warn"><strong>🔈 TTS 格式错误排查</strong></div>
+      <ol style="font-size:14px; line-height:2; margin-left:20px;">
+        <li>TTS 格式特殊，不是标准 chat</li>
+        <li>❌ 错误：文本和风格指令都在 user role</li>
+        <li>✅ 正确：待合成文本在 <code>assistant</code> role，风格指令在 <code>user</code> role</li>
+        <li>audio.voice 参数使用 "mimo_default"</li>
+        <li>克隆使用 mimo-v2.5-tts-voiceclone + user_message 描述声音</li>
+      </ol>`
+  };
+  function diagnose(key) {
+    document.getElementById('diagnose-result').innerHTML = diagnoseData[key] || '<div class="alert alert-info">请选择上方问题类型</div>';
+  }
+</script>
+</body>
+</html>
