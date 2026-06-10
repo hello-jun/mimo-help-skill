@@ -22,6 +22,7 @@ description: |
 > **官方平台：** https://platform.xiaomimimo.com
 > **官方文档：** https://platform.xiaomimimo.com/docs/zh-CN/welcome
 > **模型官网：** https://mimo.xiaomi.com
+> **GitHub 仓库：** https://github.com/hello-jun/mimo-help-skill
 
 ---
 
@@ -29,12 +30,22 @@ description: |
 
 **每次加载本 Skill 时，请执行以下检查：**
 
-1. 读取 GitHub 仓库最新版本信息（如已发布到 GitHub）。
+1. 读取 GitHub 仓库最新版本信息：
+   ```
+   https://api.github.com/repos/hello-jun/mimo-help-skill/commits?per_page=1
+   ```
 
 2. 比较远程最新 commit 的 `sha` 与本地记录的版本。
 
 3. 如果检测到更新，**在回复开头提醒用户**：
-   > **本 Skill 有新版本可用！** 建议获取最新版以获得完整功能和最新接入指南。
+   > **本 Skill 有新版本可用！** 建议从 GitHub 获取最新版以获得完整功能和最新接入指南。
+   >
+   > 仓库地址：https://github.com/hello-jun/mimo-help-skill
+   >
+   > 一键更新指令：
+   > ```
+   > 请读取并安装 Mimo 多模态路由 Skill 最新版：https://raw.githubusercontent.com/hello-jun/mimo-help-skill/main/SKILL.md
+   > ```
 
 4. 如果用户正在使用 HTML 助手或 API 文档，同样提醒检查对应文件是否有更新。
 

@@ -196,9 +196,10 @@
 
   <main class="main">
     <div id="update-banner" class="update-banner" style="display:none;">
-      <span><strong>有新版本可用！</strong> 当前版本 <span id="local-ver"></span>，已有更新。建议获取最新版。</span>
+      <span>📢 <strong>有新版本可用！</strong> 当前版本 <span id="local-ver"></span>，GitHub 已更新。建议下载最新版以获得完整功能。</span>
       <div>
-        <button class="close-btn" onclick="dismissUpdate()">x</button>
+        <a href="https://github.com/hello-jun/mimo-help-skill" target="_blank">查看更新 →</a>
+        <button class="close-btn" onclick="dismissUpdate()">×</button>
       </div>
     </div>
 
@@ -876,6 +877,48 @@ Headers:
   function diagnose(key) {
     document.getElementById('diagnose-result').innerHTML = diagnoseData[key] || '<div class="alert alert-info">请选择上方问题类型</div>';
   }
+
+  // ===== 版本检查与更新提醒 =====
+  const LOCAL_VERSION = '1.0.0';
+  const GITHUB_REPO = 'hello-jun/mimo-help-skill';
+  const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}/commits?path=mimo-ai-assistant.html&per_page=1`;
+  const STORAGE_KEY = 'mimo_assistant_last_commit';
+
+  async function checkUpdate() {
+    try {
+      const resp = await fetch(GITHUB_API, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data || !data[0] || !data[0].sha) return;
+      const remoteSha = data[0].sha;
+      const localSha = localStorage.getItem(STORAGE_KEY);
+      if (localSha && localSha !== remoteSha) {
+        showUpdateBanner();
+      }
+      localStorage.setItem(STORAGE_KEY, remoteSha);
+    } catch (e) {
+      // 静默失败，不影响正常使用
+    }
+  }
+
+  function showUpdateBanner() {
+    const banner = document.getElementById('update-banner');
+    const verSpan = document.getElementById('local-ver');
+    if (banner && verSpan) {
+      verSpan.textContent = LOCAL_VERSION;
+      banner.style.display = 'flex';
+      document.querySelector('.main').classList.add('has-update');
+    }
+  }
+
+  function dismissUpdate() {
+    const banner = document.getElementById('update-banner');
+    if (banner) banner.style.display = 'none';
+    document.querySelector('.main').classList.remove('has-update');
+  }
+
+  // 页面加载时检查更新
+  document.addEventListener('DOMContentLoaded', checkUpdate);
 </script>
 </body>
 </html>

@@ -43,6 +43,11 @@
 
 **兼容工具：** Claude Code (CC-Switch)、OpenCode、Cline、Roo Code、Hermes、Cherry Studio、Zed、TRAE、Qwen Code
 
+**📋 一键安装（复制发给 Agent）：**
+```
+请读取并安装 Mimo 多模态路由 Skill：https://github.com/hello-jun/mimo-help-skill
+```
+
 ### 方式二：交互式 HTML 助手（推荐新手）
 
 1. 下载 `mimo-ai-assistant.html`
@@ -97,6 +102,12 @@ Headers:
 - 多轮 `tool_calls` 必须回传 `reasoning_content`，否则 400
 - TTS 格式特殊：文本在 assistant role，风格指令在 user role
 - mimo-v2-pro / mimo-v2-omni 于 2026.6.30 完全退役
+
+---
+
+### 手动检查更新方式
+1. 访问 GitHub 仓库查看最新 commit：https://github.com/hello-jun/mimo-help-skill
+2. 或直接让 Agent 执行：`请检查 Mimo 多模态路由 Skill 是否有更新`
 
 ---
 

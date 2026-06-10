@@ -2,6 +2,7 @@
 
 > **文档版本：** v1.0.0
 > **更新日期：** 2026-06-10
+> **GitHub 仓库：** https://github.com/hello-jun/mimo-help-skill
 > **官方平台：** https://platform.xiaomimimo.com
 > **官方文档：** https://platform.xiaomimimo.com/docs/zh-CN/welcome
 
