@@ -1,7 +1,7 @@
 # 小米 Mimo API 完整文档
 
-> **文档版本：** v1.0.0
-> **更新日期：** 2026-06-10
+> **文档版本：** v1.0.1
+> **更新日期：** 2026-06-14
 > **GitHub 仓库：** https://github.com/hello-jun/mimo-help-skill
 > **官方平台：** https://platform.xiaomimimo.com
 > **官方文档：** https://platform.xiaomimimo.com/docs/zh-CN/welcome
@@ -36,15 +36,15 @@
 |----------|----------|------|
 | OpenAI 兼容 | `https://api.xiaomimimo.com/v1` | 推荐，兼容 OpenAI SDK |
 | Anthropic 兼容 | `https://api.xiaomimimo.com/anthropic` | 兼容 Anthropic SDK |
-| Token Plan | `https://token-plan-sgp.xiaomimimo.com/v1` | Token 计费用户 |
+| Token Plan（新加坡） | `https://token-plan-sgp.xiaomimimo.com/v1` | Token 计费用户（新加坡区域） |
+| Token Plan（中国） | `https://token-plan-cn.xiaomimimo.com/v1` | Token 计费用户（中国区域） |
 
 ### 核心端点
 
 | 端点 | 方法 | 说明 |
 |------|------|------|
-| `/v1/chat/completions` | POST | 文本/图片/音频/视频理解 |
-| ASR 端点 | POST | 语音识别 |
-| TTS 端点 | POST | 语音合成 |
+| `/v1/chat/completions` | POST | 文本/图片/音频/视频理解 + TTS + ASR |
+| `/v1/audio/transcriptions` | POST | 语音识别（ASR，仅 OpenAI 兼容格式） |
 
 ---
 
@@ -71,14 +71,14 @@ anthropic-version: 2023-06-01
 
 ### 概述
 
-MiMo-V2.5-Pro 是小米旗舰语言模型，总参数约 1T（活跃参数 42B），支持 1M Token 超长上下文，内置 Thinking 推理模式（默认开启），支持图片理解和 Tool Calling。
+MiMo-V2.5-Pro 是小米旗舰语言模型，总参数约 1T（活跃参数 42B），支持 1M Token 超长上下文，内置 Thinking 推理模式（默认开启），支持 Tool Calling。**仅支持纯文本，不支持图片/音频/视频多模态输入。**
 
 ### 能力表
 
 | 能力 | 支持情况 |
 |------|----------|
 | 文本对话 | ✅ |
-| 图片理解 | ✅ |
+| 图片理解 | ❌ |
 | 音频理解 | ❌ |
 | 视频理解 | ❌ |
 | Thinking 模式 | ✅（默认开启） |
@@ -92,7 +92,7 @@ MiMo-V2.5-Pro 是小米旗舰语言模型，总参数约 1T（活跃参数 42B�
 |------|------|
 | 复杂推理 | 数学证明、逻辑分析 |
 | 编程辅助 | 代码生成、调试、重构 |
-| 图片分析 | 图片描述、OCR、图表分析 |
+| 图片分析 | ❌ 不支持（请使用 mimo-v2.5） |
 | Agent 任务 | 多步骤推理、工具调用 |
 
 ### API 信息
@@ -131,20 +131,15 @@ MiMo-V2.5-Pro 是小米旗舰语言模型，总参数约 1T（活跃参数 42B�
 }
 ```
 
-**图片理解（Critical — content 必须为数组）：**
+**图片理解（Critical — pro 不支持！使用 mimo-v2.5）：**
 
-❌ **错误：content 为字符串**
+> ❌ **mimo-v2.5-pro 不支持图片理解！**
+> 所有图片理解请求必须使用 **mimo-v2.5** 模型。
+
+✅ **正确：**
 ```json
 {
-  "model": "mimo-v2.5-pro",
-  "messages": [{"role": "user", "content": "描述图片 [image]"}]
-}
-```
-
-✅ **正确：content 为数组**
-```json
-{
-  "model": "mimo-v2.5-pro",
+  "model": "mimo-v2.5",
   "messages": [{
     "role": "user",
     "content": [
@@ -184,13 +179,13 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
   }'
 ```
 
-**curl 图片理解：**
+**curl 图片理解（使用 mimo-v2.5，pro 不支持）：**
 ```bash
 curl https://api.xiaomimimo.com/v1/chat/completions \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "mimo-v2.5-pro",
+    "model": "mimo-v2.5",
     "messages": [{
       "role": "user",
       "content": [
@@ -277,11 +272,18 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 > mimo-v2.5-pro 默认开启 Thinking，会增加 Token 消耗。
 > 不需要时必须显式设置 `"enable_thinking": false`。
 
+> ❌ **mimo-v2.5-pro 不支持图片/音频/视频输入**
+>
+> mimo-v2.5-pro 是纯文本模型，不支持任何多模态输入。
+> 所有图片理解、音频理解、视频理解必须使用 mimo-v2.5。
+>
+> ✅ **正确做法：** 图片/音频/视频 → mimo-v2.5
+
 ### 模型限制
 
 - Context 上限：1M tokens
 - Max Output 上限：32K tokens
-- 图片理解：支持，需 image_url 格式
+- 图片/音频/视频理解：不支持（多模态统一使用 mimo-v2.5）
 - 音频/视频理解：不支持（需切换到 mimo-v2.5）
 
 ### 定价
@@ -298,7 +300,7 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 
 - 推理/编程任务保持 Thinking 开启
 - 简单对话可关闭 Thinking 节省 Token
-- 图片理解优先使用 mimo-v2.5-pro（无需切换模型）
+- 图片/音频/视频理解必须使用 mimo-v2.5（mimo-v2.5-pro 不支持多模态）
 - Tool Calling 多轮场景注意 reasoning_content 回传
 
 ### 常见错误
@@ -312,7 +314,7 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 ### 检查清单
 
 - [ ] enable_thinking 了解默认值
-- [ ] 图片使用 content 数组 + image_url 格式
+- [ ] 图片理解使用 mimo-v2.5（pro 不支持多模态）
 - [ ] 多轮 tool_calls 回传 reasoning_content
 - [ ] max_tokens 不超过 32K
 
@@ -630,7 +632,7 @@ MiMo-V2.5-ASR 是小米的语音识别模型，支持中英双语识别，包括
 
 ### API 信息
 
-- **端点：** ASR 专用端点
+- **端点：** `POST /v1/chat/completions`（使用 `model: "mimo-v2.5-asr"`）
 - **开源仓库：** https://github.com/XiaomiMiMo/MiMo-V2.5-ASR
 
 ### 请求参数
@@ -737,7 +739,7 @@ MiMo-V2.5-TTS 是小米的语音合成模型，支持多种情感和方言风格
 
 ### API 信息
 
-- **端点：** TTS 专用端点
+- **端点：** `POST /v1/chat/completions`（使用 `model: "mimo-v2.5-tts"`）
 - **定价：** **免费**
 
 ### 请求参数
@@ -770,7 +772,7 @@ MiMo-V2.5-TTS 是小米的语音合成模型，支持多种情感和方言风格
 
 **基础朗读：**
 ```bash
-curl -X POST https://api.xiaomimimo.com/v1/audio/speech \
+curl -X POST https://api.xiaomimimo.com/v1/chat/completions \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -785,7 +787,7 @@ curl -X POST https://api.xiaomimimo.com/v1/audio/speech \
 
 **情感朗读：**
 ```bash
-curl -X POST https://api.xiaomimimo.com/v1/audio/speech \
+curl -X POST https://api.xiaomimimo.com/v1/chat/completions \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -854,7 +856,7 @@ MiMo-V2.5-TTS-VoiceClone 是语音克隆版 TTS 模型，支持单句话语音�
 
 ### API 信息
 
-- **端点：** TTS 专用端点
+- **端点：** `POST /v1/chat/completions`（使用 `model: "mimo-v2.5-tts-voiceclone"`）
 - **定价：** **免费**
 
 ### 请求参数
@@ -869,7 +871,7 @@ MiMo-V2.5-TTS-VoiceClone 是语音克隆版 TTS 模型，支持单句话语音�
 ### 调用示例
 
 ```bash
-curl -X POST https://api.xiaomimimo.com/v1/audio/speech \
+curl -X POST https://api.xiaomimimo.com/v1/chat/completions \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -985,4 +987,4 @@ API 调用受 RPM（每分钟请求数）和 TPM（每分钟 Token 数）限制�
 
 ---
 
-> 小米 Mimo API 文档 v1.0.0 — https://platform.xiaomimimo.com
+> 小米 Mimo API 文档 v1.0.1 — https://platform.xiaomimimo.com

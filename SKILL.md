@@ -1,6 +1,6 @@
 ---
 name: mimo-multimodal-support
-version: "1.0.0"
+version: "1.0.1"
 description: |
   小米 Mimo 模型多模态路由 Skill。帮助 Agent 在配置单一文本模型时，自动识别图片、音频、视频、
   语音等非文本内容，路由到对应支持的多模态模型，避免报错。
@@ -16,9 +16,9 @@ description: |
 
 # 小米 Mimo 多模态路由 Skill
 
-> **Skill 版本：** v1.0.0
+> **Skill 版本：** v1.0.1
 > **适用工具：** Claude Code (CC-Switch) / OpenCode / Cline / Roo Code / Hermes / Cherry Studio / Zed / TRAE / Qwen Code
-> **更新日期：** 2026-06-10
+> **更新日期：** 2026-06-14
 > **官方平台：** https://platform.xiaomimimo.com
 > **官方文档：** https://platform.xiaomimimo.com/docs/zh-CN/welcome
 > **模型官网：** https://mimo.xiaomi.com
@@ -70,7 +70,7 @@ description: |
 **示例对话：**
 ```
 用户：帮我分析这张图片 [发送图片]
-Agent：（读取 Skill → 识别为图片内容 → 路由到 mimo-v2.5-pro 的 image_url 模式 → 调用 API → 返回分析结果）
+Agent：（读取 Skill → 识别为图片内容 → 路由到 mimo-v2.5 的 image_url 模式 → 调用 API → 返回分析结果）
 
 用户：帮我把这段音频转成文字 [发送音频]
 Agent：（读取 Skill → 识别为语音识别需求 → 路由到 mimo-v2.5-asr → 调用 ASR API → 返回文字）
@@ -162,6 +162,11 @@ Agent：（参考 Skill → 生成多模态接入方案 → 提供统一封装�
 
 ### Step 1 — 创建 API Key
 
+> **⚠️ API Key 格式决定 Base URL：**
+> - `sk-xxx`（按量付费 Key）→ 使用 `https://api.xiaomimimo.com/v1`
+> - `tp-xxx`（Token Plan Key）→ 使用 `https://token-plan-cn.xiaomimimo.com/v1`（中国）或 `https://token-plan-sgp.xiaomimimo.com/v1`（新加坡）
+> - 混用会导致 401 Invalid API Key 错误
+
 1. 访问 https://platform.xiaomimimo.com 注册/登录
 2. 进入 API Key 管理页面，创建并复制 API Key（`sk-` 开头）
 3. **只显示一次**，立即复制保存
@@ -174,12 +179,12 @@ Agent：（参考 Skill → 生成多模态接入方案 → 提供统一封装�
 | 纯文本对话 / 编程 / 推理 | `mimo-v2.5-pro` | `/v1/chat/completions` | 旗舰，支持 Thinking |
 | 纯文本（极速） | `mimo-v2.5-pro-ultraspeed` | `/v1/chat/completions` | 1000 TPS |
 | 纯文本（经济） | `mimo-v2-flash` | `/v1/chat/completions` | MoE 309B/15B |
-| 图片理解 | `mimo-v2.5-pro` | `/v1/chat/completions` | image_url 格式 |
+| 图片理解 | `mimo-v2.5` | `/v1/chat/completions` | image_url 格式（pro 不支持！） |
 | 音频理解 | `mimo-v2.5` | `/v1/chat/completions` | 原生音频支持 |
 | 视频理解 | `mimo-v2.5` | `/v1/chat/completions` | video_url 格式 |
-| 语音识别(ASR) | `mimo-v2.5-asr` | ASR 端点 | 中英双语+方言 |
-| 语音合成(TTS) | `mimo-v2.5-tts` | TTS 端点 | 多风格，免费 |
-| 语音克隆 | `mimo-v2.5-tts-voiceclone` | TTS 端点 | 单句克隆 |
+| 语音识别(ASR) | `mimo-v2.5-asr` | `/v1/chat/completions` | 中英双语+方言 |
+| 语音合成(TTS) | `mimo-v2.5-tts` | `/v1/chat/completions` | 多风格，免费 |
+| 语音克隆 | `mimo-v2.5-tts-voiceclone` | `/v1/chat/completions` | 单句克隆 |
 
 ### Step 3 — 配置请求
 
@@ -200,10 +205,12 @@ Headers:
   anthropic-version: 2023-06-01
 ```
 
-**Token Plan 用户：**
-```
-Base URL: https://token-plan-sgp.xiaomimimo.com/v1
-```
+**Token Plan 用户（使用 `tp-xxx` 格式 Key）：**
+
+| 区域 | Base URL |
+|------|----------|
+| 中国 | `https://token-plan-cn.xiaomimimo.com/v1` |
+| 新加坡 | `https://token-plan-sgp.xiaomimimo.com/v1` |
 
 ### Step 4 — 测试请求
 
@@ -231,7 +238,7 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 │   └─ 节省成本 → mimo-v2-flash
 │
 ├─ 🖼️ 包含图片（需要理解/分析图片）
-│   └─ mimo-v2.5-pro（使用 image_url 格式，content 必须为数组）
+│   └─ mimo-v2.5（使用 image_url 格式，content 必须为数组。mimo-v2.5-pro 不支持！）
 │
 ├─ 🔊 包含音频（需要理解音频内容）
 │   └─ mimo-v2.5（原生音频理解支持）
@@ -251,7 +258,7 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 
 | 模型 | 文本 | 图片理解 | 音频理解 | 视频理解 | ASR | TTS | Thinking | Tool Calling |
 |------|:----:|:--------:|:--------:|:--------:|:---:|:---:|:--------:|:------------:|
-| mimo-v2.5-pro | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅(默认) | ✅ |
+| mimo-v2.5-pro | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅(默认) | ✅ |
 | mimo-v2.5-pro-ultraspeed | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | mimo-v2.5 | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ |
 | mimo-v2-flash | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
@@ -271,10 +278,10 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 }
 ```
 
-**✅ 正确：保持 mimo-v2.5-pro，但使用 image_url 数组格式**
+**✅ 正确：切换到 mimo-v2.5，使用 image_url 数组格式**
 ```json
 {
-  "model": "mimo-v2.5-pro",
+  "model": "mimo-v2.5",
   "messages": [{
     "role": "user",
     "content": [
@@ -307,10 +314,13 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 
 **401 Unauthorized**
 1. 检查 Header 格式：`Authorization: Bearer YOUR_KEY`（Bearer 后有空格）
-2. 确认 Key 以 `sk-` 开头且未过期
-3. 确认账户有余额（Token Plan 用户检查额度）
-4. 检查 Key 是否有多余空格或换行符
-5. 用 curl 直接测试，排除 SDK/框架问题
+2. **确认 Key 格式与 Base URL 匹配（常见错误！）：**
+   - `sk-xxx`（按量付费）→ 必须用 `https://api.xiaomimimo.com/v1`
+   - `tp-xxx`（Token Plan）→ 必须用 `https://token-plan-cn.xiaomimimo.com/v1` 或 `https://token-plan-sgp.xiaomimimo.com/v1`
+3. 确认 Key 未过期（Token Plan 用户检查套餐是否有效）
+4. 确认账户有余额
+5. 检查 Key 是否有多余空格或换行符
+6. 用 curl 直接测试，排除 SDK/框架问题
 
 **426 Upgrade Required**
 - 旧版 API Key 使用了新的 Pro 接口
@@ -362,8 +372,8 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 ### 3.4 模型选择问题
 
 **"模型不支持图片"或类似错误**
-- mimo-v2.5-pro 支持**图片理解**（image_url），但不支持音频/视频理解
-- 音频/视频理解必须使用 **mimo-v2.5**
+- mimo-v2.5-pro **不支持**图片/音频/视频理解，仅支持纯文本
+- 所有图片/音频/视频理解必须使用 **mimo-v2.5**
 - mimo-v2.5-pro-ultraspeed 和 mimo-v2-flash 只支持纯文本
 - 参考 Section 2 模型能力矩阵
 
@@ -478,7 +488,7 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 **方式一：Base64 编码**
 ```json
 {
-  "model": "mimo-v2.5-pro",
+  "model": "mimo-v2.5",
   "messages": [{
     "role": "user",
     "content": [
@@ -492,7 +502,7 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 **方式二：图片 URL**
 ```json
 {
-  "model": "mimo-v2.5-pro",
+  "model": "mimo-v2.5",
   "messages": [{
     "role": "user",
     "content": [
@@ -591,7 +601,8 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 - **Context：** 1M tokens
 - **Max Output：** 32K tokens
 - **参数：** model, messages, temperature(0-2), top_p, max_tokens, stream, enable_thinking(默认true), reasoning_effort, tools, tool_choice
-- **支持：** 文本对话、图片理解(image_url)、Thinking 模式、Tool Calling、流式输出
+- **支持：** 文本对话、Thinking 模式、Tool Calling、流式输出
+- **不支持：** 图片/音频/视频输入（多模态统一使用 mimo-v2.5）
 - **定价：** Input ¥0.7/M tokens, Output ¥2.1/M tokens（参考价）
 - **缓存价：** Input(命中) ¥0.025/M, Input(未命中) ¥3/M, Output ¥6/M
 
@@ -624,14 +635,14 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 
 ### mimo-v2.5-asr（语音识别）
 
-- **端点：** ASR 专用端点
+- **端点：** `POST /v1/chat/completions`
 - **参数：** model, audio(base64), language(Auto/Chinese/English)
 - **支持：** 中英双语、方言、代码切换、噪声鲁棒、多说话人
 - **开源：** https://github.com/XiaomiMiMo/MiMo-V2.5-ASR
 
 ### mimo-v2.5-tts（语音合成）
 
-- **端点：** TTS 专用端点
+- **端点：** `POST /v1/chat/completions`
 - **参数：** model, messages(text在assistant, style在user), audio.voice
 - **输出格式：** WAV, MP3, PCM, PCM16
 - **风格：** 情感、方言、细粒度停顿/语调
@@ -639,7 +650,7 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 
 ### mimo-v2.5-tts-voiceclone（语音克隆）
 
-- **端点：** TTS 专用端点
+- **端点：** `POST /v1/chat/completions`
 - **参数：** model, messages, audio.voice, user_message(声音描述)
 - **特色：** 单句话语音克隆，无需音频文件
 - **定价：** 免费
@@ -678,7 +689,10 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 
 ### 通用
 - [ ] 已注册账户并创建 API Key（https://platform.xiaomimimo.com）
-- [ ] Base URL 正确：`https://api.xiaomimimo.com/v1`（或 Token Plan 的 `https://token-plan-sgp.xiaomimimo.com/v1`）
+- [ ] Base URL 正确：
+  - 按量付费（`sk-xxx`）：`https://api.xiaomimimo.com/v1`
+  - Token Plan 中国（`tp-xxx`）：`https://token-plan-cn.xiaomimimo.com/v1`
+  - Token Plan 新加坡（`tp-xxx`）：`https://token-plan-sgp.xiaomimimo.com/v1`
 - [ ] 请求头包含 Authorization 和 Content-Type
 - [ ] API Key 未暴露在公开代码中
 - [ ] 已实现错误处理和重试逻辑
@@ -733,7 +747,7 @@ curl https://api.xiaomimimo.com/v1/chat/completions \
 
 ### 模型路由优化
 - 纯文本场景优先 mimo-v2.5-pro（最强推理）
-- 图片理解也用 mimo-v2.5-pro（无需切换模型）
+- 图片理解用 mimo-v2.5（mimo-v2.5-pro 不支持）
 - 音频/视频理解必须切换到 mimo-v2.5
 - 批量文本处理用 mimo-v2-flash（经济型）
 
@@ -971,7 +985,7 @@ Claude Code 使用工具调用（tool_calls）进行文件操作、代码编辑�
 
 由于 Claude Code 单次只能配置一个模型，**本 Skill 的价值就是帮助 Claude Code 进行模型路由**：
 
-1. **默认配置 mimo-v2.5-pro**（覆盖文本+图片理解）
+1. **默认配置 mimo-v2.5-pro**（覆盖文本；图片理解需路由到 mimo-v2.5）
 2. 遇到音频/视频内容 → Skill 指导切换到 mimo-v2.5
 3. 遇到 ASR 需求 → Skill 指导切换到 mimo-v2.5-asr
 4. 遇到 TTS 需求 → Skill 指导切换到 mimo-v2.5-tts

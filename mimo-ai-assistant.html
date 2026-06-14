@@ -236,7 +236,7 @@
           <table>
             <tr><th>内容类型</th><th>推荐模型</th><th>说明</th></tr>
             <tr><td>📝 纯文本</td><td><code>mimo-v2.5-pro</code></td><td>旗舰推理，默认 Thinking</td></tr>
-            <tr><td>🖼️ 图片理解</td><td><code>mimo-v2.5-pro</code></td><td>同模型，用 image_url 格式</td></tr>
+            <tr><td>🖼️ 图片理解</td><td><code>mimo-v2.5</code></td><td>pro 不支持！必须用此模型</td></tr>
             <tr><td>🔊 音频理解</td><td><code>mimo-v2.5</code></td><td>必须用此模型</td></tr>
             <tr><td>🎬 视频理解</td><td><code>mimo-v2.5</code></td><td>必须用此模型</td></tr>
             <tr><td>🎤 语音识别</td><td><code>mimo-v2.5-asr</code></td><td>中英双语</td></tr>
@@ -306,7 +306,7 @@ Headers:
           <span class="route-node route-text">💰 经济 → mimo-v2-flash</span>
         </div>
         <div style="margin: 12px 0;">
-          <span class="route-node route-image">🖼️ 图片理解 → mimo-v2.5-pro (image_url)</span>
+          <span class="route-node route-image">🖼️ 图片理解 → mimo-v2.5 (image_url)</span>
         </div>
         <div style="margin: 12px 0;">
           <span class="route-node route-audio">🔊 音频理解 → mimo-v2.5 (input_audio)</span>
@@ -322,7 +322,7 @@ Headers:
         <div class="card-title">📋 模型能力矩阵</div>
         <table>
           <tr><th>模型</th><th>文本</th><th>图片</th><th>音频</th><th>视频</th><th>Thinking</th><th>Tool Call</th></tr>
-          <tr><td><code>mimo-v2.5-pro</code></td><td>✅</td><td>✅</td><td>❌</td><td>❌</td><td>✅ 默认开</td><td>✅</td></tr>
+          <tr><td><code>mimo-v2.5-pro</code></td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>✅ 默认开</td><td>✅</td></tr>
           <tr><td><code>mimo-v2.5-pro-ultraspeed</code></td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>✅</td></tr>
           <tr><td><code>mimo-v2.5</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td><td>✅</td></tr>
           <tr><td><code>mimo-v2-flash</code></td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>✅</td></tr>
@@ -342,11 +342,11 @@ Headers:
             <tr><td>端点</td><td><code>/v1/chat/completions</code></td></tr>
             <tr><td>Context</td><td>1M tokens</td></tr>
             <tr><td>Max Output</td><td>32K</td></tr>
-            <tr><td>多模态</td><td>文本 + 图片理解</td></tr>
+            <tr><td>多模态</td><td>仅纯文本（图片/音频/视频需用 mimo-v2.5）</td></tr>
             <tr><td>Thinking</td><td>✅ 默认开启</td></tr>
             <tr><td>定价(Input)</td><td>¥0.7 / 百万 Token</td></tr>
           </table>
-          <div class="tip-box">适合：编程、推理、图片分析、Agent 任务</div>
+          <div class="tip-box">适合：编程、推理、Agent 任务（图片分析请用 mimo-v2.5）</div>
         </div>
         <div class="card">
           <div class="card-title"><span class="badge badge-purple">全模态</span> mimo-v2.5</div>
@@ -483,9 +483,9 @@ Headers:
         所有非纯文本内容（图片/音频/视频）必须使用 <strong>content 数组格式</strong>，不能是纯文本字符串。
       </div>
       <div class="card">
-        <div class="card-title">🖼️ 图片理解（mimo-v2.5-pro）</div>
+        <div class="card-title">🖼️ 图片理解（mimo-v2.5）</div>
         <pre><code>{
-  "model": "mimo-v2.5-pro",
+  "model": "mimo-v2.5",
   "messages": [{
     "role": "user",
     "content": [
@@ -535,20 +535,20 @@ Headers:
       <input type="text" class="search-box" id="faq-search" placeholder="🔍 搜索问题关键词，如 400、thinking、图片、音频..." oninput="searchFaq(this.value)">
 
       <h3>🔐 认证与账户</h3>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">401 Unauthorized 怎么办？<span class="faq-toggle">+</span></div><div class="faq-a">1. 检查 API Key 格式：<code>Authorization: Bearer sk-xxxxx</code>（Bearer 后有空格）<br>2. 确认 Key 以 sk- 开头且未过期<br>3. 检查账户余额是否充足<br>4. 用 curl 直接测试排除 SDK 问题</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">401 Unauthorized 怎么办？<span class="faq-toggle">+</span></div><div class="faq-a">1. 检查 API Key 格式：<code>Authorization: Bearer sk-xxxxx</code>（Bearer 后有空格）<br>2. <strong>确认 Key 格式与 Base URL 匹配（常见错误！）：</strong><br>   - <code>sk-xxx</code>（按量付费）→ 用 <code>https://api.xiaomimimo.com/v1</code><br>   - <code>tp-xxx</code>（Token Plan）→ 用 <code>https://token-plan-cn.xiaomimimo.com/v1</code>（中国）或 <code>https://token-plan-sgp.xiaomimimo.com/v1</code>（新加坡）<br>3. 确认 Key 以 sk- 开头且未过期<br>4. 检查账户余额是否充足<br>5. 用 curl 直接测试排除 SDK 问题</div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">426 Upgrade Required 是什么意思？<span class="faq-toggle">+</span></div><div class="faq-a">旧版 API Key 使用了新的 Pro 接口。请到平台重新生成 API Key。</div></div>
 
       <h3>🧭 模型路由</h3>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">遇到图片内容 Agent 报错怎么办？<span class="faq-toggle">+</span></div><div class="faq-a">确保使用 content 数组格式（不是纯文本），并使用 image_url 类型。mimo-v2.5-pro 支持图片理解，但 content 必须是数组：<code>[{type:"text",...}, {type:"image_url",...}]</code></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">遇到图片内容 Agent 报错怎么办？<span class="faq-toggle">+</span></div><div class="faq-a">1. 确保使用 <strong>mimo-v2.5</strong> 模型（mimo-v2.5-pro 不支持图片！）<br>2. 使用 content 数组格式（不是纯文本），并使用 image_url 类型：<code>[{type:"text",...}, {type:"image_url",...}]</code></div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">音频/视频内容怎么处理？<span class="faq-toggle">+</span></div><div class="faq-a"><strong>必须切换到 mimo-v2.5 模型！</strong>mimo-v2.5-pro 不支持音频和视频理解。音频用 input_audio 类型，视频用 video_url 类型。视频建议使用公网 URL。</div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">mimo-v2.5-pro 和 mimo-v2.5 怎么选？<span class="faq-toggle">+</span></div><div class="faq-a">需要深度推理/Thinking → mimo-v2.5-pro<br>需要音频/视频理解 → mimo-v2.5<br>两者都支持图片理解和 Tool Calling<br>如果你同时需要推理和音频/视频，可以分步处理：先用 mimo-v2.5 理解内容，再用 mimo-v2.5-pro 推理。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">mimo-v2.5-pro 和 mimo-v2.5 怎么选？<span class="faq-toggle">+</span></div><div class="faq-a">需要深度推理/Thinking → mimo-v2.5-pro<br>需要图片/音频/视频理解 → mimo-v2.5<br>mimo-v2.5-pro 不支持多模态！图片/音频/视频都必须用 mimo-v2.5<br>如果你同时需要推理和多模态，可以分步处理：先用 mimo-v2.5 理解内容，再用 mimo-v2.5-pro 推理。</div></div>
 
       <h3>💡 Thinking 模式</h3>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Thinking 模式默认开启吗？<span class="faq-toggle">+</span></div><div class="faq-a"><strong>是的！</strong>mimo-v2.5-pro 的 enable_thinking 默认为 true。不需要 Thinking 时，必须显式设置 <code>"enable_thinking": false</code>（OpenAI 格式）或 <code>"thinking": {"type": "disabled"}</code>（Anthropic 格式）。</div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">多轮 tool_calls 出现 400 错误？<span class="faq-toggle">+</span></div><div class="faq-a">这是最常见的 Critical Issue！当消息历史包含 tool_calls 时，assistant 消息<strong>必须同时回传 reasoning_content 字段</strong>。只回传 content 不回传 reasoning_content 会导致 400 错误。</div></div>
 
       <h3>🔊 语音相关</h3>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">TTS 格式和普通 chat 有什么不同？<span class="faq-toggle">+</span></div><div class="faq-a">TTS 格式特殊：<br>- 待合成文本放在 <code>assistant</code> role<br>- 风格指令放在 <code>user</code> role<br>- 不是标准 chat 格式<br><br>这是最容易出错的地方，请参考「多模态输入」页面的示例。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">TTS 格式和普通 chat 有什么不同？<span class="faq-toggle">+</span></div><div class="faq-a">TTS 格式特殊：<br>- 待合成文本放在 <code>assistant</code> role<br>- 风格指令放在 <code>user</code> role<br>- 不是标准 chat 格式<br>- TTS 使用 <code>POST /v1/chat/completions</code>（与 chat 同一端点），但 model 为 <code>mimo-v2.5-tts</code><br>- <strong>没有 <code>/v1/audio/speech</code> 端点！</strong> 使用 <code>/v1/chat/completions</code> + model <code>mimo-v2.5-tts</code><br><br>这是最容易出错的地方，请参考「多模态输入」页面的示例。</div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">ASR 支持什么语言？<span class="faq-toggle">+</span></div><div class="faq-a">支持中英双语、中文方言、代码切换（中英混合）。language 参数建议用 "Auto"（自动检测），也可以指定 "Chinese" 或 "English" 偏向。</div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">语音克隆需要提供音频吗？<span class="faq-toggle">+</span></div><div class="faq-a"><strong>不需要！</strong>mimo-v2.5-tts-voiceclone 通过自然语言描述声音特征即可。在 user_message 中描述目标声音（如"中年男性播音员，沉稳有力"），无需上传音频文件。</div></div>
 
@@ -602,16 +602,20 @@ Headers:
           <tr><th>接入方式</th><th>Base URL</th><th>说明</th></tr>
           <tr><td>OpenAI 兼容</td><td><code>https://api.xiaomimimo.com/v1</code></td><td>推荐，兼容 OpenAI SDK</td></tr>
           <tr><td>Anthropic 兼容</td><td><code>https://api.xiaomimimo.com/anthropic</code></td><td>兼容 Anthropic SDK</td></tr>
-          <tr><td>Token Plan</td><td><code>https://token-plan-sgp.xiaomimimo.com/v1</code></td><td>Token 计费用户</td></tr>
+          <tr><td>Token Plan（新加坡）</td><td><code>https://token-plan-sgp.xiaomimimo.com/v1</code></td><td>Token 计费用户（Key 以 <code>tp-</code> 开头）</td></tr>
+          <tr><td>Token Plan（中国）</td><td><code>https://token-plan-cn.xiaomimimo.com/v1</code></td><td>Token 计费用户（Key 以 <code>tp-</code> 开头）</td></tr>
         </table>
+        <div class="alert alert-warn" style="margin-top:8px;">
+          <strong>⚠️ Key 格式决定 Base URL：</strong> <code>sk-xxx</code> 用于 <code>api.xiaomimimo.com</code>，<code>tp-xxx</code> 用于 <code>token-plan-*.xiaomimimo.com</code>，混用会导致 401。
+        </div>
       </div>
       <div class="card">
         <div class="card-title">API 端点</div>
         <table>
           <tr><th>功能</th><th>方法</th><th>端点</th><th>模型</th></tr>
           <tr><td>文本/图片/音频/视频理解</td><td>POST</td><td><code>/v1/chat/completions</code></td><td>mimo-v2.5-pro / mimo-v2.5</td></tr>
-          <tr><td>语音识别</td><td>POST</td><td>ASR 端点</td><td>mimo-v2.5-asr</td></tr>
-          <tr><td>语音合成</td><td>POST</td><td>TTS 端点</td><td>mimo-v2.5-tts 系列</td></tr>
+          <tr><td>语音识别 (ASR)</td><td>POST</td><td><code>/v1/chat/completions</code></td><td>mimo-v2.5-asr</td></tr>
+          <tr><td>语音合成 (TTS)</td><td>POST</td><td><code>/v1/chat/completions</code></td><td>mimo-v2.5-tts 系列</td></tr>
         </table>
       </div>
     </section>
@@ -631,7 +635,7 @@ Headers:
         </div>
         <div class="card">
           <div class="card-title">🧭 多模态检查</div>
-          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 图片理解使用 mimo-v2.5-pro + image_url</label>
+          <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 图片理解使用 mimo-v2.5 + image_url（pro 不支持）</label>
           <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 音频/视频理解使用 mimo-v2.5（不是 pro）</label>
           <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> content 使用数组格式</label>
           <label style="display:block; font-size: 14px; margin: 8px 0; cursor: pointer;"><input type="checkbox"> 视频使用公网 URL</label>
@@ -710,7 +714,7 @@ Headers:
       const modelSelect = document.getElementById('p-model');
       const modelMap = {
         text: 'mimo-v2.5-pro',
-        image: 'mimo-v2.5-pro',
+        image: 'mimo-v2.5',
         audio: 'mimo-v2.5',
         video: 'mimo-v2.5',
         asr: 'mimo-v2.5-asr',
@@ -792,7 +796,7 @@ Headers:
   "language": "Auto"
 }'`;
     } else if (modal === 'tts') {
-      code = `curl -X POST ${baseUrl}/audio/speech \\
+      code = `curl -X POST ${baseUrl}/chat/completions \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -812,6 +816,7 @@ Headers:
     auth: `<div class="alert alert-err"><strong>🔐 认证问题排查</strong></div>
       <ol style="font-size:14px; line-height:2; margin-left:20px;">
         <li>检查 Header：<code>Authorization: Bearer sk-xxxxx</code>（Bearer 后有空格）</li>
+        <li><strong>确认 Key 格式与 Base URL 匹配：</strong> <code>sk-xxx</code> → <code>api.xiaomimimo.com</code>；<code>tp-xxx</code> → <code>token-plan-*.xiaomimimo.com</code></li>
         <li>确认 Key 以 sk- 开头且未过期</li>
         <li>检查账户余额</li>
         <li>如为 426 错误，说明旧 Key 需要重新生成</li>
@@ -843,7 +848,7 @@ Headers:
       </ol>`,
     wrong_model: `<div class="alert alert-err"><strong>🧭 模型选择错误排查</strong></div>
       <ol style="font-size:14px; line-height:2; margin-left:20px;">
-        <li>mimo-v2.5-pro：支持文本+图片，不支持音频/视频</li>
+        <li>mimo-v2.5-pro：仅支持纯文本，不支持图片/音频/视频</li>
         <li>mimo-v2.5：支持文本+图片+音频+视频，不支持 Thinking</li>
         <li>mimo-v2-flash：仅纯文本</li>
         <li>音频/视频内容必须用 mimo-v2.5</li>
@@ -862,7 +867,7 @@ Headers:
         <li>确认使用 content 数组格式，不是纯文本字符串</li>
         <li>image_url 支持：公网 URL 或 data:image/jpeg;base64,...</li>
         <li>图片 URL 必须公网可访问（无防盗链）</li>
-        <li>mimo-v2.5-pro 和 mimo-v2.5 都支持图片理解</li>
+        <li>仅 mimo-v2.5 支持图片理解（mimo-v2.5-pro 不支持！）</li>
         <li>Base64 编码确保格式正确（data URI scheme）</li>
       </ol>`,
     tts: `<div class="alert alert-warn"><strong>🔈 TTS 格式错误排查</strong></div>
@@ -879,7 +884,8 @@ Headers:
   }
 
   // ===== 版本检查与更新提醒 =====
-  const LOCAL_VERSION = '1.0.0';
+  const LOCAL_VERSION = '1.0.1';
+  const LOCAL_DATE = '2026-06-14';
   const GITHUB_REPO = 'hello-jun/mimo-help-skill';
   const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}/commits?path=mimo-ai-assistant.html&per_page=1`;
   const STORAGE_KEY = 'mimo_assistant_last_commit';

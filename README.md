@@ -12,7 +12,7 @@
 
 **本 Skill 的解决方案：**
 - Agent 安装本 Skill 后，自动理解每种内容应使用哪个模型
-- 遇到图片 → mimo-v2.5-pro (image_url)
+- 遇到图片 → mimo-v2.5 (image_url，pro 不支持)
 - 遇到音频/视频 → mimo-v2.5
 - 遇到语音识别需求 → mimo-v2.5-asr
 - 遇到语音合成需求 → mimo-v2.5-tts
@@ -80,8 +80,10 @@
 ## 🔑 接入要点速记
 
 ```
-OpenAI 兼容 Base URL: https://api.xiaomimimo.com/v1
-Anthropic 兼容 Base URL: https://api.xiaomimimo.com/anthropic
+OpenAI 兼容 Base URL: https://api.xiaomimimo.com/v1（Key `sk-xxx`）
+Anthropic 兼容 Base URL: https://api.xiaomimimo.com/anthropic（Key `sk-xxx`）
+Token Plan 中国 Base URL: https://token-plan-cn.xiaomimimo.com/v1（Key `tp-xxx`）
+Token Plan 新加坡 Base URL: https://token-plan-sgp.xiaomimimo.com/v1（Key `tp-xxx`）
 Headers:
   Authorization: Bearer YOUR_API_KEY
   Content-Type: application/json
@@ -91,7 +93,7 @@ Headers:
 | 内容类型 | 模型 | 说明 |
 |----------|------|------|
 | 纯文本 | `mimo-v2.5-pro` | 旗舰，Thinking 默认开 |
-| 图片理解 | `mimo-v2.5-pro` | image_url 格式 |
+| 图片理解 | `mimo-v2.5` | image_url 格式，pro 不支持！ |
 | 音频理解 | `mimo-v2.5` | pro 不支持！ |
 | 视频理解 | `mimo-v2.5` | pro 不支持！ |
 | 语音识别 | `mimo-v2.5-asr` | 中英双语 |
@@ -124,9 +126,10 @@ Headers:
 
 ## 🔄 更新记录
 
-| 日期 | 更新内容 |
-|------|----------|
-| 2026-06-10 | 初始版本：创建 SKILL.md、API 文档、HTML 助手 |
+| 日期 | 版本 | 更新内容 |
+|------|------|----------|
+| 2026-06-10 | v1.0.0 | 初始版本：创建 SKILL.md、API 文档、HTML 助手 |
+| 2026-06-14 | v1.0.1 | 修复 TTS 端点（/v1/audio/speech → /v1/chat/completions）、新增 Token Plan 中国区域端点、澄清 API Key 格式与 Base URL 匹配规则 |
 
 ---
 
